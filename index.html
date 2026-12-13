@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="extremo.lol — Videochat rápido de 60 segundos sin micrófono. Inicia sesión, conoce gente al instante y comparte tus redes si quieres." />
+  <title>extremo.lol — Videochat de 60 segundos</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='18' fill='%23ffffff'%3EE%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Main Workspace -->
+    <main id="appMain" class="main-grid">
+      <!-- Video Stage & Controls -->
+      <section class="stage-column" aria-label="Área de video">
+        <div class="video-stage">
+          <!-- Remote Video -->
+          <video id="remoteVideo" class="remote-video" autoplay playsinline></video>
+
+          <!-- Remote Placeholder / State Overlay -->
+          <div id="stageOverlay" class="stage-overlay">
+            <div class="overlay-card">
+              <div id="overlaySpinner" class="spinner hidden" aria-hidden="true"></div>
+              <h2 id="overlayTitle">Conoce a alguien en 60 segundos</h2>
+              <p id="overlayText">
+                Enciende tu cámara (sin micrófono) y habla cara a cara por un minuto. Si hay buena vibra, comparte tus redes al instante.
+              </p>
+              <button id="enableCameraBtn" type="button" class="btn btn-primary btn-lg">
+                Encender mi cámara
+              </button>
+            </div>
+          </div>
+
+          <!-- 60s Countdown HUD -->
+          <div id="timerHud" class="timer-hud hidden" aria-live="off">
+            <div class="timer-top">
+              <span class="timer-label">Tiempo</span>
+              <span id="timerValue" class="timer-value">01:00</span>
+            </div>
+            <div class="timer-bar-track">
+              <div id="timerBarFill" class="timer-bar-fill"></div>
+            </div>
+          </div>
+
+          <!-- Top-Right Stage Actions (Seguir en contacto y Reportar) -->
+          <div class="stage-top-actions">
+            <button id="shareSocialsBtn" type="button" class="btn btn-accent btn-icon hidden" title="Seguir en contacto" aria-label="Seguir en contacto">
+              <svg id="shareSocialsIconDefault" width="22" height="22" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">
+                <path d="M720-400v-120H600v-80h120v-120h80v120h120v80H800v120h-80Zm-360-80q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47ZM40-160v-112q0-34 17.5-62.5T104-378q62-31 126-46.5T360-440q66 0 130 15.5T616-378q29 14 46.5 42.5T680-272v112H40Zm80-80h480v-32q0-11-5.5-20T580-306q-54-27-109-40.5T360-360q-56 0-111 13.5T140-306q-9 4-14.5 13t-5.5 20v32Zm240-320q33 0 56.5-23.5T440-640q0-33-23.5-56.5T360-720q-33 0-56.5 23.5T280-640q0 33 23.5 56.5T360-560Z"/>
+              </svg>
+              <svg id="shareSocialsIconSent" class="hidden" width="22" height="22" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">
+                <path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/>
+              </svg>
+            </button>
+
+            <button id="reportBtn" type="button" class="btn btn-danger btn-icon hidden" title="Reportar / Bloquear: cortar charla ahora y no volver a conectar en esta sesión" aria-label="Reportar / Bloquear">
+              <svg width="22" height="22" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">
+                <path d="M200-120v-680h360l16 80h224v400H520l-16-80H280v280h-80Zm300-440Zm86 160h134v-240H510l-16-80H280v240h290l16 80Z"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Local PiP Video -->
+          <div class="local-tile">
+            <video id="localVideo" class="local-video" autoplay muted playsinline></video>
+          </div>
+
+          <!-- Received Peer Socials Floating Card -->
+          <div id="peerSocialsCard" class="peer-socials-card hidden" aria-live="polite">
+            <div class="peer-socials-header">
+              <span>Contacto compartido</span>
+              <button id="closePeerSocialsBtn" type="button" class="icon-btn" aria-label="Cerrar tarjeta de contacto">✕</button>
+            </div>
+            <div id="peerSocialsList" class="peer-socials-list"></div>
+          </div>
+        </div>
+
+        <!-- Primary Controls Bar -->
+        <div class="controls-bar">
+          <div class="controls-left">
+            <button id="searchBtn" type="button" class="btn btn-primary btn-lg">
+              Conocer a alguien
+            </button>
+            <button id="cancelSearchBtn" type="button" class="btn btn-soft btn-lg hidden">
+              Pausar búsqueda
+            </button>
+            <button id="nextBtn" type="button" class="btn btn-primary btn-lg hidden">
+              Siguiente persona
+            </button>
+            <button id="stopBtn" type="button" class="btn btn-soft btn-icon hidden" title="Salir" aria-label="Salir">
+              <svg width="22" height="22" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">
+                <path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h280v80H200v560h280v80H200Zm440-160-56-58 102-102H360v-80h326L584-622l56-58 200 200-200 200Z"/>
+              </svg>
+            </button>
+            <button id="switchCameraBtn" type="button" class="btn btn-soft btn-icon hidden" title="Cambiar entre cámaras disponibles" aria-label="Cambiar cámara">
+              <svg width="22" height="22" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">
+                <path d="M313-294q-26 0-43-17t-17-43v-252q0-26 17-43t43-17h45l30-30h187l30 30h45q26 0 43 17t17 43v252q0 26-17 43t-43 17H313Zm0-60h334v-252H313v252Zm167-66q25 0 42.5-17.5T540-480q0-25-17.5-42.5T480-540q-25 0-42.5 17.5T420-480q0 25 17.5 42.5T480-420Z"/>
+                <path d="M868-446A390 390 0 0 0 430-866M520-925l-100 60 75 90M92-514A390 390 0 0 0 530-94M440-35l100-60-75-90" fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="controls-right">
+            <button id="openLegalFromControlsBtn" type="button" class="legal-controls-link">
+              Términos y privacidad
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Real-time Chat Column -->
+      <aside class="chat-column" aria-label="Chat rápido">
+        <div class="chat-header">
+          <div>
+            <h2>Chat rápido</h2>
+            <p class="chat-hint">Se borra automáticamente al terminar el minuto</p>
+          </div>
+
+          <div id="chatUserMenuWrap" class="chat-user-menu-wrap hidden">
+            <button
+              id="userAvatarBtn"
+              type="button"
+              class="avatar-btn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="userMenu"
+              aria-label="Menú de usuario"
+              title="Cuenta"
+            >
+              <img id="userAvatarImg" class="avatar-img hidden" alt="Foto de perfil" referrerpolicy="no-referrer" />
+              <span id="userAvatarFallback" class="avatar-fallback" aria-hidden="true">U</span>
+            </button>
+
+            <div id="userMenu" class="user-menu hidden" role="menu" aria-label="Opciones de cuenta">
+              <button id="menuSocialsBtn" type="button" class="user-menu-item" role="menuitem">
+                Mis redes
+              </button>
+              <button id="menuLegalBtn" type="button" class="user-menu-item" role="menuitem">
+                Términos y privacidad
+              </button>
+              <button id="menuLogoutBtn" type="button" class="user-menu-item" role="menuitem">
+                Cerrar sesión
+              </button>
+              <div class="user-menu-divider" role="separator"></div>
+              <button id="menuDeleteAccountBtn" type="button" class="user-menu-item danger" role="menuitem">
+                Borrar cuenta
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Session Verification inside Chat Column -->
+        <div id="authChecking" class="auth-checking" aria-label="Verificando sesión">
+          <div class="auth-checking-card">
+            <div class="spinner" aria-hidden="true"></div>
+            <h2>extremo.lol</h2>
+            <p>Verificando sesión...</p>
+          </div>
+        </div>
+
+        <!-- Auth Gate inside Chat Column -->
+        <div id="authGate" class="auth-gate hidden" role="region" aria-labelledby="authGateTitle">
+          <div class="auth-card">
+            <h2 id="authGateTitle">Bienvenido a extremo.lol</h2>
+            <p class="auth-subtitle">
+              Charlas rápidas de 60 segundos por cámara (sin micrófono). Inicia sesión para empezar a conectar.
+            </p>
+
+            <div id="authLegalBox" class="auth-legal-box">
+              <label class="auth-legal-check">
+                <input id="acceptTermsCheckbox" type="checkbox" />
+                <span>
+                  Confirmo ser <strong>mayor de 18 años</strong> y acepto los
+                  <button type="button" class="inline-legal-link" data-legal-tab="terms">Términos y Condiciones</button>,
+                  la
+                  <button type="button" class="inline-legal-link" data-legal-tab="privacy">Política de Privacidad</button>
+                  y las
+                  <button type="button" class="inline-legal-link" data-legal-tab="safety">Normas de Uso</button>.
+                </span>
+              </label>
+            </div>
+
+            <div class="auth-providers">
+              <button id="googleLoginBtn" type="button" class="btn btn-google btn-lg">
+                <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                Continuar con Google
+              </button>
+
+              <button id="anonymousLoginBtn" type="button" class="btn btn-soft btn-lg btn-full">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+                Entrar como anónimo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="chatMessages" class="chat-messages hidden" role="log" aria-live="polite">
+          <div class="chat-empty">
+            Cuando conectes con alguien, podrán enviarse mensajes aquí durante 1 minuto.
+          </div>
+        </div>
+
+        <form id="chatForm" class="chat-form hidden" autocomplete="off">
+          <div class="chat-input-wrap">
+            <input
+              id="chatInput"
+              type="text"
+              maxlength="500"
+              placeholder="Escribe algo..."
+              disabled
+              aria-label="Mensaje de chat"
+            />
+            <span id="chatCharCount" class="char-count">0/500</span>
+          </div>
+          <button id="chatSendBtn" type="submit" class="btn btn-primary" disabled>
+            Enviar
+          </button>
+        </form>
+      </aside>
+    </main>
+
+    <!-- Local Social Profile Drawer -->
+    <div id="profileBackdrop" class="drawer-backdrop hidden"></div>
+    <aside id="profileDrawer" class="profile-drawer hidden" aria-label="Tu tarjeta social" role="dialog" aria-modal="true">
+      <div class="drawer-header">
+        <div>
+          <h2>Mis redes</h2>
+          <p class="drawer-subtitle">Se guardan solo en tu navegador hasta que decidas compartirlas</p>
+        </div>
+        <button id="closeProfileBtn" type="button" class="icon-btn" aria-label="Cerrar panel de perfil">✕</button>
+      </div>
+
+      <div class="privacy-callout">
+        <strong>Privacidad:</strong> Tus redes nunca se envían al entrar ni al buscar. Solo se muestran si pulsas <em>«Seguir en contacto»</em> dentro de una charla.
+      </div>
+
+      <form id="profileForm" class="profile-form" novalidate>
+        <label class="field">
+          <span>Nombre o apodo</span>
+          <input id="inputAlias" name="alias" type="text" maxlength="40" placeholder="Ej. Sofi, Mateo..." />
+        </label>
+
+        <label class="field">
+          <span>Instagram</span>
+          <input id="inputInstagram" name="instagram" type="text" maxlength="60" placeholder="@tu_usuario" />
+        </label>
+
+        <label class="field">
+          <span>TikTok</span>
+          <input id="inputTiktok" name="tiktok" type="text" maxlength="60" placeholder="@tu_usuario" />
+        </label>
+
+        <label class="field">
+          <span>Discord</span>
+          <input id="inputDiscord" name="discord" type="text" maxlength="60" placeholder="usuario" />
+        </label>
+
+        <label class="field">
+          <span>Sitio web o enlace personal</span>
+          <input id="inputWebsite" name="website" type="url" maxlength="160" placeholder="https://instagram.com/..." />
+        </label>
+
+        <div class="drawer-actions">
+          <button type="submit" class="btn btn-primary">Guardar</button>
+          <button id="clearProfileBtn" type="button" class="btn btn-soft">Borrar datos</button>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Delete Account Confirmation Modal -->
+    <div id="deleteAccountBackdrop" class="drawer-backdrop hidden"></div>
+    <div id="deleteAccountModal" class="confirm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle">
+      <h2 id="deleteAccountTitle">Borrar cuenta</h2>
+      <p>
+        ¿Seguro que quieres borrar tu cuenta? Se eliminará tu cuenta de acceso en extremo.lol y tus redes guardadas en este navegador.
+      </p>
+      <div class="confirm-actions">
+        <button id="cancelDeleteAccountBtn" type="button" class="btn btn-soft">Cancelar</button>
+        <button id="confirmDeleteAccountBtn" type="button" class="btn btn-danger">Sí, borrar cuenta</button>
+      </div>
+    </div>
+
+    <!-- Legal Modal (Términos y Condiciones, Privacidad, Normas y +18) -->
+    <div id="legalBackdrop" class="drawer-backdrop legal-backdrop hidden"></div>
+    <section
+      id="legalModal"
+      class="legal-modal hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="legalModalTitle"
+    >
+      <div class="legal-modal-header">
+        <div>
+          <h2 id="legalModalTitle">Información legal</h2>
+          <p class="legal-modal-subtitle">Última actualización: 13 de diciembre de 2026 · extremo.lol</p>
+        </div>
+        <button id="closeLegalBtn" type="button" class="icon-btn" aria-label="Cerrar información legal">✕</button>
+      </div>
+
+      <div class="legal-tabs" role="tablist" aria-label="Secciones legales">
+        <button id="legalTabTerms" type="button" class="legal-tab active" role="tab" aria-selected="true" data-legal-tab="terms">
+          Términos
+        </button>
+        <button id="legalTabPrivacy" type="button" class="legal-tab" role="tab" aria-selected="false" data-legal-tab="privacy">
+          Privacidad
+        </button>
+        <button id="legalTabSafety" type="button" class="legal-tab" role="tab" aria-selected="false" data-legal-tab="safety">
+          Normas y +18
+        </button>
+      </div>
+
+      <div id="legalPanelTerms" class="legal-body" role="tabpanel" aria-labelledby="legalTabTerms">
+        <h3>1. Aceptación y requisito de edad (+18)</h3>
+        <p>
+          Al acceder, iniciar sesión (con Google o de forma anónima) o utilizar <strong>extremo.lol</strong>, aceptas íntegramente estos Términos y Condiciones. El uso de la plataforma está estrictamente limitado a <strong>personas mayores de 18 años</strong> (o la mayoría de edad legal en tu país). Si no cumples este requisito o no estás de acuerdo, debes abandonar el sitio de inmediato.
+        </p>
+
+        <h3>2. Naturaleza del servicio («Tal cual»)</h3>
+        <p>
+          <strong>extremo.lol</strong> es una herramienta experimental de emparejamiento aleatorio por video sin audio (sin micrófono) y chat de texto temporal de hasta 60 segundos. El servicio se ofrece <strong>«TAL CUAL» y «SEGÚN DISPONIBILIDAD»</strong>, sin garantías expresas ni implícitas de funcionamiento continuo, ausencia de errores, calidad de video, disponibilidad ni idoneidad para un fin específico.
+        </p>
+
+        <h3>3. Descargo y exclusión total de responsabilidad</h3>
+        <p>
+          <strong>extremo.lol</strong> opera como mero intermediario técnico de señalización entre navegadores mediante WebRTC. El titular u operador del sitio <strong>no supervisa, modera en tiempo real, filtra, graba ni controla</strong> las transmisiones de video, mensajes de chat ni los enlaces o redes sociales que los usuarios decidan compartir.
+        </p>
+        <ul>
+          <li>Cada usuario es <strong>única y exclusivamente responsable</strong> de su propia conducta, imagen, mensajes y de cualquier interacción dentro o fuera de la plataforma.</li>
+          <li>En la máxima medida permitida por la ley aplicable, el titular u operador <strong>no asume responsabilidad alguna</strong> por daños directos, indirectos, incidentales, morales, punitivos o consecuentes; conductas ofensivas, engañosas o ilícitas de terceros; suplantación de identidad; fraudes; pérdida de datos; interrupciones del servicio o fallos técnicos.</li>
+          <li>Si decides compartir tus redes sociales o abrir enlaces externos proporcionados por otro usuario, lo haces <strong>bajo tu propio y exclusivo riesgo</strong>.</li>
+        </ul>
+
+        <h3>4. Indemnidad</h3>
+        <p>
+          Aceptas defender, indemnizar y mantener indemne al titular u operador de <strong>extremo.lol</strong> frente a cualquier reclamación, demanda, pérdida, multa o gasto (incluidos honorarios legales) que surja de tu uso de la plataforma, de tu contenido o del incumplimiento de estos Términos o de la ley.
+        </p>
+
+        <h3>5. Suspensión, cambios y divisibilidad</h3>
+        <p>
+          Nos reservamos el derecho de modificar, suspender o cerrar la plataforma, así como restringir o eliminar cuentas en cualquier momento y sin previo aviso ni responsabilidad. Si alguna cláusula resultara inválida según la ley local, las demás disposiciones permanecerán plenamente vigentes.
+        </p>
+      </div>
+
+      <div id="legalPanelPrivacy" class="legal-body hidden" role="tabpanel" aria-labelledby="legalTabPrivacy">
+        <h3>1. Arquitectura y minimización de datos</h3>
+        <p>
+          <strong>extremo.lol</strong> no cuenta con servidores propios de almacenamiento multimedia ni graba videollamadas. El video viaja directamente entre navegadores mediante <strong>WebRTC (peer-to-peer)</strong> y la app nunca solicita permiso de micrófono (<code>audio: false</code>).
+        </p>
+
+        <h3>2. Qué datos técnicos se procesan</h3>
+        <ul>
+          <li><strong>Autenticación (Firebase Authentication):</strong> Si entras con Google, se procesa tu identificador UID, nombre, correo y foto de perfil. Si entras como anónimo, Firebase genera únicamente un identificador UID temporal.</li>
+          <li><strong>Señalización y chat de 60 segundos (Firebase Realtime Database):</strong> La cola temporal de espera, la negociación técnica WebRTC (SDP y candidatos ICE), los mensajes del chat rápido y las redes que elijas compartir en una sala se guardan de forma efímera y <strong>se eliminan automáticamente</strong> al terminar el minuto, cambiar de persona, salir o desconectarse.</li>
+          <li><strong>«Mis redes» (solo en tu navegador):</strong> Los datos de tu tarjeta social se guardan exclusivamente en el <code>localStorage</code> de tu dispositivo y nunca se envían a nadie a menos que pulses voluntariamente «Seguir en contacto» dentro de una charla.</li>
+          <li><strong>Bloqueos de sesión:</strong> Los identificadores temporales de usuarios bloqueados se almacenan solo en <code>sessionStorage</code> mientras dure tu sesión de navegador.</li>
+        </ul>
+
+        <h3>3. Terceros e infraestructura</h3>
+        <p>
+          Para funcionar, la aplicación utiliza <strong>Google Firebase</strong> (autenticación y base de datos en tiempo real), <strong>Google Fonts</strong> y servidores STUN públicos de <strong>Google</strong> y <strong>Cloudflare</strong> (que pueden recibir tu dirección IP técnica para negociar la conexión WebRTC directa). El tratamiento por parte de estos proveedores se rige por sus respectivas políticas de privacidad.
+        </p>
+
+        <h3>4. Almacenamiento local y derechos del usuario</h3>
+        <p>
+          No utilizamos cookies publicitarias propias. Usamos almacenamiento local del navegador únicamente con fines técnicos (mantener sesión y guardar tus redes localmente). Puedes borrar tus datos locales en cualquier momento desde <strong>Mis redes → Borrar datos</strong> y eliminar tu cuenta desde <strong>Cuenta → Borrar cuenta</strong>.
+        </p>
+      </div>
+
+      <div id="legalPanelSafety" class="legal-body hidden" role="tabpanel" aria-labelledby="legalTabSafety">
+        <h3>1. Tolerancia cero y conductas prohibidas</h3>
+        <p>Está estrictamente prohibido utilizar <strong>extremo.lol</strong> para:</p>
+        <ul>
+          <li>Cualquier contenido o conducta que involucre a menores de edad o explotación infantil.</li>
+          <li>Desnudez, pornografía, exhibicionismo o actos sexuales explícitos.</li>
+          <li>Acoso, intimidación, amenazas, discurso de odio, discriminación, violencia o autolesiones.</li>
+          <li>Grabar, fotografiar, retransmitir o difundir la imagen o datos de otra persona sin su consentimiento expreso (<em>doxxing</em>).</li>
+          <li>Suplantación de identidad, estafas, spam, bots o cualquier actividad ilegal.</li>
+        </ul>
+
+        <h3>2. Herramientas de control inmediato</h3>
+        <p>
+          Aunque no existe moderación previa en transmisiones P2P en vivo, puedes terminar cualquier charla en cualquier momento pulsando el botón de <strong>Salir</strong>, o utilizar el botón de <strong>Reportar / Bloquear</strong> (icono de bandera en la esquina superior derecha) para cortar la videollamada al instante y evitar volver a emparejarte con esa persona durante tu sesión.
+        </p>
+
+        <h3>3. Seguridad al compartir tus redes</h3>
+        <p>
+          Compartir tus cuentas externas (Instagram, TikTok, Discord o enlaces) es completamente opcional. Nunca compartas contraseñas, direcciones físicas, documentos ni información financiera con desconocidos.
+        </p>
+      </div>
+
+      <div class="legal-modal-footer">
+        <button id="acceptLegalModalBtn" type="button" class="btn btn-primary">
+          Entendido
+        </button>
+      </div>
+    </section>
+
+    <!-- Toast Stack -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("extremo_auth_hint_v1");
+        if (!raw) return;
+        var hint = JSON.parse(raw);
+        if (!hint || typeof hint !== "object") return;
+
+        var checking = document.getElementById("authChecking");
+        var gate = document.getElementById("authGate");
+        var menuWrap = document.getElementById("chatUserMenuWrap");
+        var messages = document.getElementById("chatMessages");
+        var form = document.getElementById("chatForm");
+        if (checking) checking.classList.add("hidden");
+        if (gate) gate.classList.add("hidden");
+        if (menuWrap) menuWrap.classList.remove("hidden");
+        if (messages) messages.classList.remove("hidden");
+        if (form) form.classList.remove("hidden");
+
+        var img = document.getElementById("userAvatarImg");
+        var fallback = document.getElementById("userAvatarFallback");
+        var logoutBtn = document.getElementById("menuLogoutBtn");
+        if (logoutBtn && hint.isAnonymous) {
+          logoutBtn.classList.add("hidden");
+          logoutBtn.disabled = true;
+        }
+        var initial = "U";
+        if (hint.isAnonymous) {
+          initial = "A";
+        } else {
+          var source = String(hint.displayName || hint.email || "U").trim();
+          initial = source ? source.charAt(0).toUpperCase() : "U";
+        }
+        if (fallback) fallback.textContent = initial;
+        if (img && hint.photoURL) {
+          img.onerror = function () {
+            img.classList.add("hidden");
+            if (fallback) fallback.classList.remove("hidden");
+          };
+          img.src = hint.photoURL;
+          img.classList.remove("hidden");
+          if (fallback) fallback.classList.add("hidden");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
